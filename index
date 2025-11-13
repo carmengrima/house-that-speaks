@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>House That Speaks To You</title>
+  <style>
+    body { font-family: Arial; padding: 20px; max-width: 600px; margin: auto; }
+    h1 { color: #2c3e50; }
+    button { font-size: 1.2em; padding: 10px 20px; margin-top: 20px; cursor: pointer; }
+    #chat { margin-top: 20px; border-top: 1px solid #ccc; padding-top: 10px; max-height: 500px; overflow-y: auto; }
+    .message { margin: 10px 0; }
+    .user { font-weight: bold; }
+    .ai { color: #2c3e50; }
+  </style>
+</head>
+<body>
+  <h1>🏡 House That Speaks To You</h1>
+  <p>Welcome! Tap 🎤 and ask your question about the property.</p>
+  <button id="micBtn">🎤 Ask</button>
+  <div id="chat"></div>
+
+  <script>
+    /*********** Property FAQ — warmer tone ***********/
+    const propertyFAQ = [
+      { questionKeywords: ["address", "property address", "where"], answer: "You’ll find me at 39 Cambridge Avenue, North Rocks – a lovely spot in a friendly neighborhood." },
+      { questionKeywords: ["bedroom", "bedrooms", "rooms"], answer: "I have 3 comfortable bedrooms, perfect for family living." },
+      { questionKeywords: ["bathroom", "bathrooms"], answer: "There are 3 bathrooms, thoughtfully designed for convenience and comfort." },
+      { questionKeywords: ["garage", "car", "parking"], answer: "I offer 2 car spaces in the garage for you and your guests." },
+      { questionKeywords: ["land", "land size", "block"], answer: "The land is a generous 701 sqm, giving plenty of space for outdoor living." },
+      { questionKeywords: ["auction", "sale", "bid"], answer: "I’m going to auction on Saturday 29 November at 10:30am sharp – hope to see you there!" },
+      { questionKeywords: ["tell me about the property", "description", "about this house"], 
+        answer: "I’m nestled in a quiet, locals-only enclave and recently updated with care. My versatile downstairs area could be a self-contained space, a teenage retreat, or a work-from-home haven. With spacious living areas and a seamless indoor-outdoor flow, I’m ready to offer adaptable, comfortable living for your family." 
+      }
+    ];
+    /****************************************************/
+
+    const chatDiv = document.getElementById("chat");
+    const micBtn = document.getElementById("micBtn");
+
+    // Speech Recognition
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = 'en-US';
+
+    micBtn.onclick = () => {
+      recognition.start();
+      micBtn.disabled = true;
+      micBtn.textContent = "Listening...";
+    };
+
+    recognition.onend = () => {
+      micBtn.disabled = false;
+      micBtn.textContent = "🎤 Ask";
+    };
+
+    // Reusable function for keyword matching
+    function getAnswer(userQuestion, faqArray) {
+      const questionLower = userQuestion.toLowerCase();
+      for (let item of faqArray) {
+        if (item.questionKeywords.some(keyword => questionLower.includes(keyword.toLowerCase()))) {
+          return item.answer;
+        }
+      }
+      return "I’m not sure — please feel free to contact the agent for more details!";
+    }
+
+    recognition.onresult = (event) => {
+      const userQuestion = event.results[0][0].transcript;
+      addMessage("user", userQuestion);
+
+      const answer = getAnswer(userQuestion, propertyFAQ);
+
+      addMessage("ai", answer);
+
+      // Speak the answer aloud
+      const utterance = new SpeechSynthesisUtterance(answer);
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      speechSynthesis.speak(utterance);
+    };
+
+    // Add message to chat window
+    function addMessage(sender, text) {
+      const div = document.createElement("div");
+      div.className = `message ${sender}`;
+      div.textContent = sender === "user" ? "You: " + text : "House: " + text;
+      chatDiv.appendChild(div);
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+    }
+  </script>
+</body>
+</html>
